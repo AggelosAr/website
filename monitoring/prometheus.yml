@@ -1,0 +1,31 @@
+# /etc/prometheus/prometheus.yml on the monitoring instance.
+# Sanitized: private addresses are placeholders.
+#
+# Validate before restarting Prometheus:
+#   sudo -u prometheus promtool check config /etc/prometheus/prometheus.yml
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Prometheus itself.
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Host metrics of the app instance (Node Exporter), over the private network.
+  - job_name: "django-node"
+    static_configs:
+      - targets: ["<app-private-ip>:9100"]
+        labels:
+          instance: "django-ec2"
+
+  # Django application metrics (django-prometheus), through Nginx's /metrics
+  # location, which only allows the monitoring instance.
+  - job_name: "django"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["<app-private-ip>"]
+        labels:
+          instance: "django-ec2"
